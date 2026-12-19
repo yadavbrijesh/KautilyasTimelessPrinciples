@@ -394,7 +394,15 @@ a:focus-visible, button:focus-visible{outline:2px solid var(--rubric);outline-of
   .p-row{grid-template-columns:56px 1fr;}
   .p-row .p-go{display:none;}
 }
-@media (max-width:720px){
+/* Desktop header: keep the site name on its own lines (no wrapping) and use a wider bar */
+@media (min-width:1141px){
+  .nav-inner{max-width:none;padding:16px 40px;gap:24px;}
+  .brand{flex-shrink:0;}
+  .brand-name{white-space:nowrap;}
+  nav.links{gap:22px;font-size:0.84rem;}
+}
+/* Menu collapses to the hamburger at 1140px (7 links no longer fit beside the brand name) */
+@media (max-width:1140px){
   nav.links{
     position:fixed;inset:64px 0 0 0;background:var(--parchment);
     flex-direction:column;padding:30px 28px;gap:0;
@@ -405,6 +413,8 @@ a:focus-visible, button:focus-visible{outline:2px solid var(--rubric);outline-of
   nav.links.open{transform:translateX(0);}
   nav.links a{padding:16px 0;border-bottom:1px solid var(--hair);font-size:1rem;}
   .menu-btn{display:block;}
+}
+@media (max-width:720px){
   .hero{padding:90px 22px 70px;}
   .page-hero{padding:64px 22px 48px;}
   section{padding:70px 22px;}

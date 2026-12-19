@@ -20,6 +20,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<style>
+  .tm-section .tm-head { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .tm-summary { display:flex; align-items:center; gap:10px; margin:8px 0 24px; }
+  .tm-summary .tm-avg { font-size:1.8rem; font-weight:600; }
+  .tm-stars { color:#b8860b; letter-spacing:2px; }
+  .tm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
+  .tm-item { border-left:4px solid #b8860b; padding:12px 18px; background:#faf6ee; margin:0; }
+  .tm-item p { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .tm-text { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; line-clamp:4; overflow:hidden; }
+  .tm-text.open { display:block; -webkit-line-clamp:unset; line-clamp:unset; overflow:visible; }
+  .tm-toggle { background:none; border:0; padding:2px 0; margin:2px 0 4px; font:inherit; font-size:.9em; font-weight:600; color:#7a1f1f; cursor:pointer; text-decoration:underline; }
+  .tm-meta { font-size:.9em; color:#555; }
+  .tm-empty { color:#555; }
+  .tm-actions { margin-top:24px; display:flex; gap:16px; flex-wrap:wrap; }
+  .tm-actions a.tm-btn { display:inline-block; padding:10px 22px; border:1px solid #7a1f1f; border-radius:4px; color:#7a1f1f; text-decoration:none; font-weight:600; }
+  .tm-actions a.tm-btn.solid { background:#7a1f1f; color:#fff; }
+</style>
 </head>
 <body>
 
@@ -35,6 +52,7 @@
       <a href="about.html">About the Project</a>
       <a href="author.html">Author</a>
       <a href="store.html" class="active">Book Purchase</a>
+      <a href="reviews.html">Testimonials</a>
       <a href="contact.html">Contact</a>
     </nav>
   </div>
@@ -64,7 +82,7 @@
         </div>
         <div class="plate-info">
           <p class="p-kind">Hardcover, Premium paper.</p>
-          <h3><span style="color: red;">Preorder:</span> Acharya Kautilya's Timeless Principles.</h3>
+          <h3> Acharya Kautilya's Timeless Principles.</h3>
           <p>Across fifteen foundational books, Acharya Kautilya's Arthashastra offers a sophisticated system of governance and economic strategy. This modern reconstruction distills those ancient texts into an actionable guide for executive discipline, institutional resilience, and leadership across business, government, and politics.</p>
           <p style="margin-top:24px;">The book is  hard bound , printed on premium paper and comes in cardbox. It is ideal gift too.</p>
           <span class="price"><span class="price-strike">INR 1299.00</span> <span class="price-now">INR 1040.00</span></span>
@@ -127,6 +145,29 @@
   </div>
 </section>
 
+<section class="tm-section" id="testimonials">
+  <div class="shell">
+    <div class="tm-head">
+      <div>
+        <p class="kicker">Reader Testimonials</p>
+        <h2 class="section-title">What readers say about the book</h2>
+      </div>
+    </div>
+    <div class="tm-summary" id="tm-summary" hidden>
+      <span class="tm-avg" id="tm-avg"></span>
+      <span>
+        <span class="tm-stars" id="tm-avg-stars" aria-hidden="true"></span><br>
+        <span id="tm-total"></span>
+      </span>
+    </div>
+    <div class="tm-grid" id="tm-list"><p class="tm-empty">Loading testimonials…</p></div>
+    <div class="tm-actions">
+      <a class="tm-btn" href="reviews.html">Read all testimonials</a>
+      <a class="tm-btn solid" href="reviews.html#rv-form">Write a testimonial</a>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="foot-inner">
     <div class="foot-brand">Acharya Kautilya's Timeless Principles</div>
@@ -140,6 +181,71 @@
   <div class="foot-bottom">© 2026 A Doctrinal Reconstruction of the Acharya Kautilya's Arthashastra.</div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+  // Same Supabase details as reviews.html (anon public key only)
+  const SUPABASE_URL = "https://YOUR-PROJECT-ID.supabase.co";
+  const SUPABASE_KEY = "YOUR_ANON_PUBLIC_KEY";
+  const TM_SHOW = 6;   // how many testimonials to show on this page
+
+  (function () {
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+    const esc = s => String(s).replace(/[&<>"']/g, c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const list = document.getElementById("tm-list");
+
+    async function summary() {
+      const { data, error } = await db.from("reviews").select("rating");
+      if (error || !data || !data.length) return;
+      const avg = data.reduce((a, r) => a + r.rating, 0) / data.length;
+      document.getElementById("tm-avg").textContent = avg.toFixed(1);
+      document.getElementById("tm-avg-stars").textContent = stars(Math.round(avg));
+      document.getElementById("tm-total").textContent =
+        data.length + (data.length === 1 ? " testimonial" : " testimonials");
+      document.getElementById("tm-summary").hidden = false;
+    }
+
+    async function latest() {
+      const { data, error } = await db.from("reviews")
+        .select("name,location,rating,review,created_at")
+        .order("created_at", { ascending: false })
+        .limit(TM_SHOW);
+      if (error) { list.innerHTML = '<p class="tm-empty">Testimonials could not be loaded right now.</p>'; return; }
+      if (!data.length) { list.innerHTML = '<p class="tm-empty">No testimonials yet. Be the first to share yours.</p>'; return; }
+      list.innerHTML = data.map(r => `
+        <article class="tm-item">
+          <div class="tm-stars" role="img" aria-label="${r.rating} out of 5 stars">${stars(r.rating)}</div>
+          <p class="tm-text">${esc(r.review)}</p>
+          <button type="button" class="tm-toggle" hidden aria-expanded="false">Read more</button>
+          <div class="tm-meta">${esc(r.name)}${r.location ? ", " + esc(r.location) : ""}</div>
+        </article>`).join("");
+      refreshClamps();
+    }
+
+    function refreshClamps() {
+      list.querySelectorAll(".tm-item").forEach(item => {
+        const text = item.querySelector(".tm-text");
+        const btn = item.querySelector(".tm-toggle");
+        if (!text || !btn || text.classList.contains("open")) return;
+        btn.hidden = !(text.scrollHeight > text.clientHeight + 1);
+      });
+    }
+    list.addEventListener("click", e => {
+      const btn = e.target.closest(".tm-toggle");
+      if (!btn) return;
+      const text = btn.previousElementSibling;
+      const open = text.classList.toggle("open");
+      btn.textContent = open ? "Show less" : "Read more";
+      btn.setAttribute("aria-expanded", open);
+    });
+    window.addEventListener("resize", refreshClamps);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshClamps);
+
+    summary();
+    latest();
+  })();
+</script>
 <script src="script.js"></script>
 </body>
 </html>
